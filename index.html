@@ -94,7 +94,10 @@ tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn.dan{color:var(--g)}
 .btn:hover{filter:brightness(.96)}
-.fab{position:fixed;right:max(4vw,16px);bottom:max(20px,env(safe-area-inset-bottom));background:var(--acc);color:#fff;border:0;border-radius:30px;padding:0 22px;height:56px;font-weight:700;font-size:16px;box-shadow:0 8px 24px rgba(255,46,126,.35);z-index:20}
+.fabs{position:fixed;right:max(4vw,16px);bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;z-index:20}
+.mic{width:56px;height:56px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 8px 24px rgba(6,34,46,.3)}
+.mic svg{width:26px;height:26px}
+.fab{background:var(--acc);color:#fff;border:0;border-radius:30px;padding:0 22px;height:56px;font-weight:700;font-size:16px;box-shadow:0 8px 24px rgba(255,46,126,.35)}
 .ov{position:fixed;inset:0;background:rgba(3,20,28,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:30}
 .ov.on{display:flex}
 .modal{background:var(--card);border-radius:18px;padding:20px;width:min(620px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -122,6 +125,19 @@ pre,.scroll{overflow-x:auto}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.s5,.s7,.s4,.s6{grid-column:span 12}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters input{grid-column:span 2}}
 @media(max-width:600px){.donut{grid-template-columns:1fr}.donut .fig{max-width:220px;width:100%;margin:0 auto}.f2{grid-template-columns:1fr}.month b{min-width:120px;font-size:16px}
 table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack tfoot td::before{content:""}}
+.vz{text-align:center}
+.vz .big-mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;margin:8px auto 12px}
+.vz .big-mic svg{width:42px;height:42px}
+.vz .big-mic.on{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,46,126,.5)}50%{box-shadow:0 0 0 18px rgba(255,46,126,0)}}
+.vz #vzText{min-height:52px;font-size:19px;font-weight:600;margin:6px 0}
+.vz .row{display:flex;gap:8px;margin:12px 0}
+.vz .row input{flex:1}
+.vz ul{text-align:left;font-size:14px;color:var(--mute);padding-left:18px;margin:8px 0}
+.vz .chk{justify-content:center;margin-top:8px}
+.snack{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;font-size:14px;display:none;gap:12px;align-items:center;z-index:41;width:max-content;max-width:calc(100vw - 24px)}
+.snack.on{display:flex}
+.snack button{background:none;border:1px solid currentColor;color:inherit;border-radius:8px;min-height:38px;padding:0 12px;font-weight:700;flex:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').tHead?.rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -195,7 +211,17 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </section>
 </main>
 
-<button class="fab" id="fab">+ Novo lançamento</button>
+<div class="fabs"><button class="mic" id="micBtn" aria-label="Lançar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></button><button class="fab" id="fab">+ Novo lançamento</button></div>
+<div class="ov" id="vov"><div class="modal vz">
+  <h2><span>Lançar por voz</span><button type="button" class="btn" id="vzClose" aria-label="Fechar">✕</button></h2>
+  <button type="button" class="big-mic" id="vzMic" aria-label="Falar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></button>
+  <div class="muted" id="vzState">Toque no microfone e fale</div>
+  <div id="vzText"></div>
+  <div class="row"><input id="vzIn" placeholder="ou digite: gastei 45 no mercado no pix" aria-label="Frase do lançamento"><button class="btn pri" id="vzGo">Lançar</button></div>
+  <ul><li>“Gastei 45 reais no mercado no pix”</li><li>“Paguei 120 de luz no boleto ontem”</li><li>“Recebi 9500 de pró-labore”</li><li>“Investi 1000 no Tesouro”</li><li>“Comprei um celular de 3000 em 10 vezes no crédito”</li><li>“Netflix 55 reais todo mês no crédito”</li></ul>
+  <label class="chk"><input type="checkbox" id="vzAuto" checked> Salvar direto quando eu disser o valor</label>
+</div></div>
+<div class="snack" id="snack"><span id="snackMsg"></span><button id="snackBtn">Desfazer</button></div>
 
 <div class="ov" id="ov"><form class="modal" id="form" novalidate>
   <h2><span id="ftitle">Novo lançamento</span><button type="button" class="btn" data-close aria-label="Fechar">✕</button></h2>
@@ -400,11 +426,13 @@ function rDados(){
 /* ---------- formulário ---------- */
 let editing=null,ftype='g';
 function setType(t){ftype=t;$$('#tseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const v=$('#ic').value;fillSel($('#ic'),S.cfg.cats[t]);if(S.cfg.cats[t].includes(v))$('#ic').value=v;$('#ip').closest('label').hidden=false}
-function openForm(tx){
+function openForm(tx,pre){
   editing=tx||null;$('#form').reset();$('#ferr').textContent='';fillSel($('#ip'),PAYS);
   setType(tx?tx.t:'g');$('#ftitle').textContent=tx?'Editar lançamento':'Novo lançamento';
   $('#id').value=tx?tx.d:(cur===today().slice(0,7)?today():dayIn(cur,1));
   if(tx){$('#iv').value=String(tx.v).replace('.',',');$('#ic').value=tx.c;$('#ip').value=tx.p;$('#ides').value=tx.desc;$('#iobs').value=tx.obs||'';(tx.fx?$('#ifx'):$('#ivar')).checked=true}
+  if(pre){setType(pre.t);if(pre.v)$('#iv').value=pre.v.toLocaleString('pt-BR',{minimumFractionDigits:2});$('#ic').value=pre.c;$('#ip').value=pre.p;$('#ides').value=pre.desc;$('#id').value=pre.d;(pre.fx?$('#ifx'):$('#ivar')).checked=true;
+    $(`input[name=rep][value=${pre.rep}]`).checked=true;if(pre.n)$('#ipn').value=pre.n;$('#ftitle').textContent='Confira o lançamento por voz'}
   $('#repOpt').hidden=!!tx;$('#grpOpt').hidden=!(tx&&tx.g);$('#fdel').hidden=!tx;parHint();
   $('#ov').classList.add('on');setTimeout(()=>$('#iv').focus(),30);
 }
@@ -412,6 +440,12 @@ function closeForm(){$('#ov').classList.remove('on')}
 function parHint(){const v=parseMoney($('#iv').value),n=+$('#ipn').value||0,rep=$('input[name=rep]:checked').value;
   $('#parHint').textContent=rep==='par'&&v>0&&n>1?`Valor total ${brl(v)} → ${n} parcelas de ${brl(r2(v/n))}, a partir de ${br($('#id').value)}.`:rep==='rec'?'Lançado agora e repetido no mesmo dia dos próximos meses, até você encerrar (aba Dados).':''}
 $('#form').addEventListener('input',parHint);
+function create(base_,d,rep,n){const ids=[];let recId=null;
+  if(rep==='rec'){const r={id:'r'+uid(),start:d,on:true,until:null,tpl:base_};recId=r.id;S.cfg.recs.push(r);const before=new Set(S.tx.map(t=>t.id));materialize();S.tx.forEach(t=>{if(!before.has(t.id))ids.push(t.id)})}
+  else if(rep==='par'){n=Math.max(2,Math.min(72,n||2));const g='p'+uid(),pv=r2(base_.v/n),k0=d.slice(0,7);
+    for(let i=0;i<n;i++){const id=uid();ids.push(id);S.tx.push({...base_,id,g,d:dayIn(addM(k0,i),+d.slice(8,10)),v:i===n-1?r2(base_.v-pv*(n-1)):pv,desc:`${base_.desc} (${i+1}/${n})`})}}
+  else{const id=uid();ids.push(id);S.tx.push({...base_,id,d})}
+  return{ids,recId}}
 $('#form').addEventListener('submit',e=>{
   e.preventDefault();const v=r2(parseMoney($('#iv').value)),d=$('#id').value,desc=$('#ides').value.trim();
   if(!(v>0))return $('#ferr').textContent='Informe um valor maior que zero.';if(!d)return $('#ferr').textContent='Informe a data.';if(!desc)return $('#ferr').textContent='Escreva uma descrição.';
@@ -424,11 +458,8 @@ $('#form').addEventListener('submit',e=>{
     else{Object.assign(editing,base_,{d});delete editing.ex}
     toast('Lançamento atualizado');
   }else{
-    const rep=$('input[name=rep]:checked').value;
-    if(rep==='rec'){const r={id:'r'+uid(),start:d,on:true,until:null,tpl:base_};S.cfg.recs.push(r);materialize();toast('Recorrência criada')}
-    else if(rep==='par'){const n=Math.max(2,Math.min(72,+$('#ipn').value||2)),g='p'+uid(),pv=r2(v/n),k0=d.slice(0,7);
-      for(let i=0;i<n;i++)S.tx.push({...base_,id:uid(),g,d:dayIn(addM(k0,i),+d.slice(8,10)),v:i===n-1?r2(v-pv*(n-1)):pv,desc:`${desc} (${i+1}/${n})`});toast(n+' parcelas criadas')}
-    else{S.tx.push({...base_,id:uid(),d});toast('Lançamento salvo')}
+    const rep=$('input[name=rep]:checked').value,res=create(base_,d,rep,+$('#ipn').value);
+    toast(rep==='rec'?'Recorrência criada':rep==='par'?res.ids.length+' parcelas criadas':'Lançamento salvo');
   }
   closeForm();save();render();
 });
@@ -486,7 +517,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data
   if(b.dataset.stoprec){const r=S.cfg.recs.find(r=>r.id===b.dataset.stoprec);ask('Encerrar recorrência',`Parar de repetir "${r.tpl.desc}"? Os lançamentos a partir do mês que vem serão removidos.`,[['Encerrar',()=>{r.on=false;const nx=addM(today().slice(0,7),1);S.tx=S.tx.filter(t=>!(t.g===r.id&&t.d.slice(0,7)>=nx));save();render()},'dan']])}
 });
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeForm()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeForm();$('#cov').classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeForm();closeVoz();$('#cov').classList.remove('on')}});
 $('#budList').addEventListener('change',e=>{const c=e.target.dataset.bud;if(!c)return;const v=r2(parseMoney(e.target.value));if(v>0)S.cfg.budgets[c]=v;else delete S.cfg.budgets[c];S.cfg.exBudgets=false;save();render()});
 $('#goalIn').addEventListener('change',e=>{const v=r2(parseMoney(e.target.value));S.cfg.goal=v>0?v:0;S.cfg.exBudgets=false;save();render()});
 $('#csvIn').addEventListener('change',async e=>{const f=e.target.files[0];if(f)importCSV(await f.text());e.target.value=''});
@@ -502,6 +533,79 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 function route(){const h=location.hash.slice(1);view=['painel','lancamentos','orcamento','dados'].includes(h)?h:'painel';render()}
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+/* ---------- voz ---------- */
+const rmAcc=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const NW={zero:0,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,duzentas:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900};
+function wordsToDigits(s){const t=s.split(/\s+/),o=[];let i=0;
+  while(i<t.length){const w0=rmAcc(t[i]);if(w0 in NW||w0==='mil'||((w0==='um'||w0==='uma')&&/^(real|reais|mil)$/.test(t[i+1]||''))){let tot=0,c=0,j=i;
+    while(j<t.length){const w=rmAcc(t[j]);if(w in NW){c+=NW[w];j++}else if((w==='um'||w==='uma')&&/^(real|reais|mil)$/.test(t[j+1]||'')){c+=1;j++}else if(w==='mil'){tot+=(c||1)*1000;c=0;j++}else if(w==='e'&&j+1<t.length&&(rmAcc(t[j+1]) in NW)){j++}else break}
+    o.push(String(tot+c));i=j}else{o.push(t[i]);i++}}return o.join(' ')}
+const numPt=x=>{x=x.replace(/\s/g,'');if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(x))x=x.replace(/\./g,'');if(x.includes(','))x=x.replace(',','.');return Number(x)};
+const KW={g:{'Alimentação':'mercado supermercado feira padaria acougue restaurante lanche lanchonete ifood almoco jantar pizza comida cafe hortifruti atacadao assai hamburguer marmita sorvete','Transporte':'gasolina combustivel uber 99 onibus metro estacionamento pedagio oficina mecanico etanol alcool diesel taxi passagem','Moradia':'aluguel condominio iptu reforma','Saúde':'farmacia remedio medico consulta exame dentista hospital academia plano de saude psicologo','Educação':'curso escola faculdade livro mensalidade material escolar','Lazer':'cinema show bar viagem passeio festa cerveja jogo balada hotel','Assinaturas':'netflix spotify assinatura streaming prime youtube disney hbo globoplay icloud','Compras':'roupa sapato tenis loja shopping presente celular notebook eletronico perfume','Contas fixas':'luz energia agua internet telefone gas conta'},
+  r:{'Salário/Pró-labore':'salario pro-labore pro labore prolabore','Extra':'freela extra venda vendi bico comissao bonus'},
+  i:{'Renda fixa':'tesouro cdb lci lca renda fixa poupanca','Ações':'acoes acao bolsa fii fundo imobiliario','Reserva de emergência':'reserva','Previdência':'previdencia pgbl vgbl'}};
+function findCat(t,a){const cats=S.cfg.cats[t];for(const c of cats){if(new RegExp('\\b'+rmAcc(c.toLowerCase()).replace(/[^a-z0-9 ]/g,'.')+'\\b').test(a))return c}
+  for(const[c,ws]of Object.entries(KW[t]))for(const w of ws.split(' ').filter(w=>w.length>2||w==='99'))if(new RegExp('\\b'+w+'\\b').test(a)&&cats.includes(c))return c;
+  return cats.includes('Outros')?'Outros':cats[0]}
+function parseVoz(raw){
+  let s=raw.toLowerCase().replace(/[!?;]/g,' ').replace(/\s+/g,' ').trim().replace(/(\d+(?:,\d+)?)\s?mil(?:\s(?:e\s)?(\d{1,3})(?![\d.,]))?/g,(_,a,b)=>String(Math.round(numPt(a)*1000+(+b||0))));s=' '+wordsToDigits(s)+' ';const cut=re=>{const m=s.match(re);if(m)s=s.replace(m[0],' ');return m};
+  const r={rep:'none',n:0,fx:false};let m;
+  if(m=cut(/\s(?:parcelad[oa]\s)?(?:em\s)?(\d{1,2})\s?(?:x|vezes)\b/)||cut(/\sparcelad[oa]\sem\s(\d{1,2})\b/)){r.rep='par';r.n=+m[1]}
+  if(cut(/\s(?:todo|todos os|toda)\s(?:mes|mês|meses)\b|\smensal(?:mente)?\b|\srecorrente\b/)){r.rep='rec';r.fx=true}
+  if(cut(/\s(?:é\s|e\s)?fix[oa]\b/))r.fx=true;
+  const t0=new Date();let dt=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate());
+  if(cut(/\santeontem\b/))dt.setDate(dt.getDate()-2);else if(cut(/\sontem\b/))dt.setDate(dt.getDate()-1);else if(cut(/\shoje\b/)){}
+  else if(m=cut(/\s(?:no\s)?dia\s(\d{1,2})\b/)){const d=+m[1];if(d>=1&&d<=31){dt.setDate(1);if(d>t0.getDate())dt.setMonth(dt.getMonth()-1);dt.setDate(Math.min(d,new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate()))}}
+  else if(m=cut(/\s(?:na\s|no\s|nesta\s|neste\s|essa\s|esse\s)?(domingo|segunda|terça|terca|quarta|quinta|sexta|s[aá]bado)(?:-feira| feira)?\b/)){const wd=['domingo','segunda','terca','quarta','quinta','sexta','sabado'].indexOf(rmAcc(m[1]));let back=(dt.getDay()-wd+7)%7;dt.setDate(dt.getDate()-back)}
+  r.d=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+  const PAYRE=[[/\s(?:n?[oa]\s|pelo\s|via\s|com\s)?pix\b/,'Pix'],[/\s(?:n?[oa]\s|com\s|pelo\s)?(?:cart[aã]o\s(?:de\s)?)?d[eé]bito\b/,'Débito'],[/\s(?:n?[oa]\s|com\s|pelo\s)?(?:cart[aã]o\s(?:de\s)?)?cr[eé]dito\b/,'Crédito'],[/\s(?:n?[oa]\s|com\s|pelo\s)?cart[aã]o\b/,'Crédito'],[/\s(?:em\s|n?o\s|com\s)?(?:dinheiro|esp[eé]cie|cash)\b/,'Dinheiro'],[/\s(?:n?o\s|com\s|pelo\s|via\s)?boleto\b/,'Boleto']];
+  r.p='';for(const[re,p]of PAYRE)if(cut(re)){r.p=p;break}
+  let v=0;
+  if(m=cut(/\s(?:r\$\s?)?(\d[\d.]*(?:,\d+)?)\s?(?:reais|real)\s(?:e\s)?(\d{1,2})\scentavos?\b/))v=numPt(m[1])+(+m[2])/100;
+  else if(m=cut(/\s(\d+(?:,\d+)?)\s?mil(?:\s(?:e\s)?(\d{1,3}))?(?:\s?(?:reais|real))?\b/))v=numPt(m[1])*1000+(+m[2]||0);
+  else if(m=cut(/\sr\$\s?(\d[\d.]*(?:,\d{1,2})?)\b(?:\s?(?:reais|real))?/)||cut(/\s(\d[\d.]*(?:,\d{1,2})?)\s?(?:reais|real|conto|contos|pila)\b/))v=numPt(m[1]);
+  else{const all=[...s.matchAll(/\s(\d[\d.]*(?:,\d{1,2})?)(?=\s)/g)];if(all.length){const best=all.reduce((a,b)=>numPt(b[1])>numPt(a[1])?b:a);v=numPt(best[1]);s=s.replace(best[0],' ')}}
+  r.v=r2(v)||0;
+  const a=rmAcc(raw.toLowerCase());
+  r.t=/\b(recebi|ganhei|entrou|caiu|recebimento|receita|vendi|me pagaram|pagaram)\b/.test(a)?'r':/\b(investi|apliquei|aplicacao|aplicar|investir|investimento|guardei|aportei|aporte)\b/.test(a)?'i':/\b(gastei|paguei|comprei|gasto|despesa|conta)\b/.test(a)?'g':
+    /\b(salario|pro-?\s?labore|prolabore)\b/.test(a)?'r':/\b(tesouro|cdb|lci|lca|acoes|previdencia|reserva de emergencia)\b/.test(a)?'i':'g';
+  r.c=findCat(r.t,a);
+  if(!r.p)r.p=r.rep==='par'?'Crédito':r.t==='g'?'Pix':'Pix';
+  if(r.c==='Contas fixas'||r.c==='Moradia'||r.c==='Assinaturas'||r.c==='Salário/Pró-labore')r.fx=true;
+  let d=s.replace(/\b(gastei|paguei|comprei|recebi|ganhei|investi|apliquei|guardei|aportei|coloquei|botei|foi|foram|deu|custou|entrou|caiu|lan[cç]a|lan[cç]ar|lance|registra|registrar|registre|anota|anotar|anote|adiciona|adicionar|reais|real|r\$|centavos|um gasto|uma despesa|uma receita|um investimento|no valor|valor|de gasto|me pagaram|pagaram)\b/g,' ').replace(/\s+/g,' ').trim();
+  const PREP=/^(no|na|nos|nas|em|de|do|da|dos|das|com|pra|para|pro|pelo|pela|o|a|os|as|e|um|uma|que|eu|hoje|reais)\s+|\s+(no|na|em|de|do|da|com|pra|para|e|o|a|reais)$/;
+  for(let k=0;k<6;k++)d=d.replace(PREP,'').trim();
+  r.desc=d?d[0].toUpperCase()+d.slice(1):r.c;
+  return r}
+window.__parseVoz=parseVoz;
+
+let lastIds=null,lastRec=null,snT;
+function snack(msg,undo){$('#snackMsg').textContent=msg;$('#snack').classList.add('on');$('#snackBtn').hidden=!undo;clearTimeout(snT);snT=setTimeout(()=>$('#snack').classList.remove('on'),7000)}
+$('#snackBtn').addEventListener('click',()=>{if(!lastIds)return;const set=new Set(lastIds);S.tx=S.tx.filter(t=>!set.has(t.id));if(lastRec)S.cfg.recs=S.cfg.recs.filter(r=>r.id!==lastRec);lastIds=lastRec=null;save();render();$('#snack').classList.remove('on');toast('Desfeito')});
+const autoKey='caixa-voz-auto';try{const a=localStorage.getItem(autoKey);if(a!==null)$('#vzAuto').checked=a==='1'}catch(e){}
+$('#vzAuto').addEventListener('change',e=>{try{localStorage.setItem(autoKey,e.target.checked?'1':'0')}catch(_){}});
+function handleVoz(text){text=text.trim();if(!text)return;const r=parseVoz(text);$('#vzText').textContent='“'+text+'”';
+  if(r.v>0&&$('#vzAuto').checked){const base_={t:r.t,c:r.c,desc:r.desc,v:r.v,p:r.p,fx:r.fx,obs:''};const res=create(base_,r.d,r.rep,r.n);lastIds=res.ids;lastRec=res.recId;
+    closeVoz();save();render();
+    snack(`${TN[r.t]} lançado: ${r.desc} · ${brl(r.v)}${r.rep==='par'?' em '+r.n+'x':r.rep==='rec'?' · todo mês':''} · ${r.c} · ${r.p} · ${br(r.d)}`,true)}
+  else{closeVoz();openForm(null,r);if(!(r.v>0))$('#ferr').textContent='Não entendi o valor — digite e salve.'}}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
+function openVoz(){$('#vzText').textContent='';$('#vzIn').value='';$('#vov').classList.add('on');if(SR)startRec();else{$('#vzState').textContent='Seu navegador não tem reconhecimento de voz. Use o microfone do teclado no campo abaixo.';$('#vzMic').hidden=true;setTimeout(()=>$('#vzIn').focus(),50)}}
+function closeVoz(){$('#vov').classList.remove('on');if(rec&&listening)try{rec.abort()}catch(e){}}
+function startRec(){if(listening){try{rec.stop()}catch(e){}return}
+  rec=new SR();rec.lang='pt-BR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;let final='';
+  rec.onstart=()=>{listening=true;$('#vzMic').classList.add('on');$('#vzState').textContent='Ouvindo… fale o lançamento'};
+  rec.onresult=e=>{let txt='';final='';for(const res of e.results){txt+=res[0].transcript;if(res.isFinal)final+=res[0].transcript}$('#vzText').textContent=txt};
+  rec.onerror=e=>{$('#vzState').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Microfone bloqueado. Libere o microfone para este site nas configurações do navegador.':e.error==='no-speech'?'Não ouvi nada. Toque no microfone e tente de novo.':e.error==='network'?'Sem internet para reconhecer a voz. Digite abaixo.':'Não consegui ouvir ('+e.error+'). Tente de novo ou digite.'};
+  rec.onend=()=>{listening=false;$('#vzMic').classList.remove('on');const t=final||$('#vzText').textContent;if(t&&$('#vov').classList.contains('on'))handleVoz(t);else if($('#vzState').textContent.startsWith('Ouvindo'))$('#vzState').textContent='Toque no microfone e fale'};
+  try{rec.start()}catch(e){$('#vzState').textContent='Não consegui ligar o microfone. Digite abaixo.'}}
+$('#micBtn').addEventListener('click',openVoz);
+$('#vzMic').addEventListener('click',startRec);
+$('#vzClose').addEventListener('click',closeVoz);
+$('#vov').addEventListener('click',e=>{if(e.target.id==='vov')closeVoz()});
+$('#vzGo').addEventListener('click',()=>handleVoz($('#vzIn').value));
+$('#vzIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleVoz($('#vzIn').value)}});
 
 /* ---------- carga ---------- */
 function start(fromLocal){if(fromLocal){const l=lsGet();if(l&&l.cfg&&l.tx)S=l}if(!S.tx.length&&!S.cfg.seeded)seed();materialize();ready=true;save();route()}
