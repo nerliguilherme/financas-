@@ -20,11 +20,10 @@
    PICTURE: a rosca de gastos e a barra de 12 meses dominam o painel, logo após os quatro números.
    COLOUR and TYPE: gelo #dff1f7 e tinta #06222e; verde receita, vermelho gasto, azul investimento; rosa só no botão de ação. Space Grotesk nos números, Inter no texto.
    LAYOUT: cabeçalho com seletor de mês, abas, cartões de resumo, grade de gráficos; empilha abaixo de 600px. */
-:root{color-scheme:light dark;
---bg:light-dark(#dff1f7,#06222e);--card:light-dark(#ffffff,#0c3242);--ink:light-dark(#06222e,#e6f4f9);--mute:light-dark(#4f6b77,#94b3c0);
---line:light-dark(#c4dde6,#1d4a5c);--soft:light-dark(#eef7fa,#0a2a37);
---r:light-dark(#0b8a4a,#3ddc84);--g:light-dark(#d1293d,#ff6b7a);--i:light-dark(#1f5fd6,#6aa3ff);--acc:#ff2e7e;--warn:light-dark(#b7791f,#f6c453)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:#dff1f7;--card:#ffffff;--ink:#06222e;--mute:#4f6b77;--line:#c4dde6;--soft:#eef7fa;--r:#0b8a4a;--g:#d1293d;--i:#1f5fd6;--warn:#b7791f;--acc:#ff2e7e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#06222e;--card:#0c3242;--ink:#e6f4f9;--mute:#94b3c0;--line:#1d4a5c;--soft:#0a2a37;--r:#3ddc84;--g:#ff6b7a;--i:#6aa3ff;--warn:#f6c453}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#06222e;--card:#0c3242;--ink:#e6f4f9;--mute:#94b3c0;--line:#1d4a5c;--soft:#0a2a37;--r:#3ddc84;--g:#ff6b7a;--i:#6aa3ff;--warn:#f6c453}:root[data-theme=light]{color-scheme:light}
+[hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
 h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif}
@@ -146,7 +145,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <header class="wrap">
   <div class="top">
     <div><h1 id="headline">Caixa pessoal</h1><div class="status" id="status">Carregando…</div></div>
-    <div class="month"><button id="prev" aria-label="Mês anterior">‹</button><b id="mlabel"></b><button id="next" aria-label="Próximo mês">›</button></div>
+    <div class="month"><button id="prev" aria-label="Mês anterior">‹</button><b id="mlabel" title="Voltar para o mês atual" style="cursor:pointer"></b><button id="next" aria-label="Próximo mês">›</button></div>
   </div>
   <nav>
     <a href="#painel" data-v="painel">Painel</a>
@@ -272,7 +271,7 @@ const br=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
 const mlabel=key=>{const[y,m]=key.split('-');return MES[m-1][0].toUpperCase()+MES[m-1].slice(1)+' '+y};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const r2=v=>Math.round(v*100)/100;
-const parseMoney=s=>{s=String(s??'').replace(/[R$\s]/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s)};
+const parseMoney=s=>{s=String(s??'').replace(/[R$\s]/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return Number(s)};
 
 /* ---------- estado ---------- */
 const blank=()=>({cfg:{cats:JSON.parse(JSON.stringify(CATS)),budgets:{},goal:0,recs:[],seeded:false,exBudgets:false},tx:[]});
@@ -280,11 +279,11 @@ let S=blank(), cur=today().slice(0,7), view='painel';
 let db=null, base=null, written={}, saving=false, again=false, timer=null, ready=false;
 const LS='caixa-pessoal-v1';
 const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS))}catch(e){return null}};
-const lsSet=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+let lsFail=false;const lsSet=()=>{try{localStorage.setItem(LS,JSON.stringify(S));lsFail=false}catch(e){lsFail=true}};
 const setStatus=t=>$('#status').textContent=t;
 
 function docsOf(){const out={config:JSON.stringify(S.cfg)};const g={};for(const t of S.tx){(g[t.d.slice(0,7)]??=[]).push(t)}for(const k in g)out['m-'+k]=JSON.stringify({tx:g[k]});return out}
-function save(){lsSet();if(!db){setStatus('Salvo neste navegador');return}setStatus('Salvando…');clearTimeout(timer);timer=setTimeout(flush,600)}
+function save(){lsSet();if(!db){setStatus(lsFail?'ATENÇÃO: o navegador não deixou salvar. Faça backup agora (aba Dados).':'Salvo neste navegador');return}setStatus('Salvando…');clearTimeout(timer);timer=setTimeout(flush,600)}
 async function flush(){
   if(saving){again=true;return}saving=true;
   try{
@@ -357,7 +356,7 @@ function rPainel(){
   const R=sum(m,'r'),G=sum(m,'g'),I=sum(m,'i'),pR=sum(p,'r'),pG=sum(p,'g'),pI=sum(p,'i');
   const bal=r2(R-G-I),pb=r2(pR-pG-pI);
   $('#headline').textContent=m.length?(bal>=0?`Sobraram ${brl(bal)} em ${MES[+cur.slice(5)-1]}`:`Faltaram ${brl(-bal)} em ${MES[+cur.slice(5)-1]}`):'Nenhum lançamento em '+MES[+cur.slice(5)-1];
-  $('#kpis').innerHTML=[['Receitas',R,pR,true,'var(--r)'],['Gastos',G,pG,false,'var(--g)'],['Investido',I,pI,true,'var(--i)'],['Saldo do mês',bal,pb,true,'var(--ink)']]
+  $('#kpis').innerHTML=[['Receitas',R,pR,true,'var(--r)'],['Gastos',G,pG,false,'var(--g)'],['Investido',I,pI,true,'var(--i)'],['Saldo do mês',bal,pb,true,bal<0?'var(--g)':'var(--ink)']]
     .map(([l,v,pv,gu,c])=>`<div class="kpi" style="--c:${c}"><span>${l}</span><div class="num" style="color:${c}">${brl(v)}</div>${deltaHtml(v,pv,gu)}</div>`).join('');
   const gm=m.filter(t=>t.t==='g'),cats=by(gm,t=>t.c);
   $('#donutLeg').innerHTML=cats.length?cats.map(([c,v],i)=>`<li><i style="background:${PAL[i%PAL.length]}"></i>${esc(c)}<em class="money">${brl(v)}</em><small>${pct(v/G*100)}</small></li>`).join(''):'<li class="empty">Sem gastos no mês</li>';
@@ -431,7 +430,7 @@ function openForm(tx,pre){
   editing=tx||null;$('#form').reset();$('#ferr').textContent='';fillSel($('#ip'),PAYS);
   setType(tx?tx.t:'g');$('#ftitle').textContent=tx?'Editar lançamento':'Novo lançamento';
   $('#id').value=tx?tx.d:(cur===today().slice(0,7)?today():dayIn(cur,1));
-  if(tx){$('#iv').value=String(tx.v).replace('.',',');$('#ic').value=tx.c;$('#ip').value=tx.p;$('#ides').value=tx.desc;$('#iobs').value=tx.obs||'';(tx.fx?$('#ifx'):$('#ivar')).checked=true}
+  if(tx){const keep=(sel,v)=>{if(v&&![...sel.options].some(o=>o.value===v)){const o=document.createElement('option');o.textContent=v;sel.appendChild(o)}sel.value=v};$('#iv').value=tx.v.toLocaleString('pt-BR',{minimumFractionDigits:2});keep($('#ic'),tx.c);keep($('#ip'),tx.p);$('#ides').value=tx.desc;$('#iobs').value=tx.obs||'';(tx.fx?$('#ifx'):$('#ivar')).checked=true}
   if(pre){setType(pre.t);if(pre.v)$('#iv').value=pre.v.toLocaleString('pt-BR',{minimumFractionDigits:2});$('#ic').value=pre.c;$('#ip').value=pre.p;$('#ides').value=pre.desc;$('#id').value=pre.d;(pre.fx?$('#ifx'):$('#ivar')).checked=true;
     $(`input[name=rep][value=${pre.rep}]`).checked=true;if(pre.n)$('#ipn').value=pre.n;$('#ftitle').textContent='Confira o lançamento por voz'}
   $('#repOpt').hidden=!!tx;$('#grpOpt').hidden=!(tx&&tx.g);$('#fdel').hidden=!tx;parHint();
@@ -482,28 +481,30 @@ const HEAD=['Data','Tipo','Categoria','Descrição','Valor','Forma de pagamento'
 const expRows=()=>($('#expScope').value==='month'?inM(cur):S.tx).slice().sort((a,b)=>a.d.localeCompare(b.d)).map(t=>[br(t.d),TN[t.t],t.c,t.desc,t.v,t.p,t.fx?'Fixo':'Variável',t.obs||'']);
 async function download(filename,data){
   try{const dl=await window.claude?.use?.('downloads');if(dl){await dl.save({filename,data});toast('Arquivo pronto');return}}catch(e){if(e&&e.code==='declined')return;}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast('Download indisponível nesta visualização')}
+  const blob=data instanceof Blob?data:new Blob([data]);
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare){try{const f=new File([blob],filename,{type:filename.endsWith('.json')?'application/json':filename.endsWith('.csv')?'text/csv':'application/octet-stream'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:filename});return}}catch(e){if(e&&e.name==='AbortError')return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast('Download indisponível nesta visualização')}
 }
 const csvCell=v=>{v=typeof v==='number'?v.toFixed(2).replace('.',','):String(v);return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function parseCSV(txt){txt=txt.replace(/^﻿/,'');const sep=(txt.split('\n')[0].match(/;/g)||[]).length>=(txt.split('\n')[0].match(/,/g)||[]).length?';':',';
   const rows=[];let row=[],f='',q=false;for(let i=0;i<txt.length;i++){const c=txt[i];if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
     else if(c==='"')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'){row.push(f.replace(/\r$/,''));rows.push(row);row=[];f=''}else f+=c}
   if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
-function importCSV(txt){const rows=parseCSV(txt);let n=0,bad=0;const tmap={gasto:'g',gastos:'g',despesa:'g',receita:'r',receitas:'r',investimento:'i',investimentos:'i'};
+function importCSV(txt){const rows=parseCSV(txt);let n=0,bad=0,dup=0;const kf=t=>[t.d,t.t,t.v,String(t.desc).toLowerCase()].join('|'),have=new Set(S.tx.map(kf));const tmap={gasto:'g',gastos:'g',despesa:'g',receita:'r',receitas:'r',investimento:'i',investimentos:'i'};
   for(const r of rows){if(/^data$/i.test(r[0]?.trim()))continue;const[ds,ts,c,desc,vs,p,fx,obs]=r.map(x=>(x||'').trim());
     let d=/^\d{2}\/\d{2}\/\d{4}$/.test(ds)?ds.slice(6)+'-'+ds.slice(3,5)+'-'+ds.slice(0,2):/^\d{4}-\d{2}-\d{2}$/.test(ds)?ds:null;
     const t=tmap[(ts||'').toLowerCase()]||(['g','r','i'].includes(ts)?ts:null);let v=r2(Math.abs(parseMoney(vs)));
     if(!d||!t||!(v>0)){bad++;continue}const cat=c||'Outros';if(!S.cfg.cats[t].includes(cat))S.cfg.cats[t].push(cat);
-    S.tx.push({id:uid(),d,t,c:cat,desc:desc||cat,v,p:PAYS.find(x=>x.toLowerCase()===(p||'').toLowerCase())||'Pix',fx:/^fixo/i.test(fx||''),obs:obs||''});n++}
-  save();render();toast(`${n} lançamento(s) importado(s)`+(bad?` · ${bad} linha(s) ignorada(s)`:''))}
+    const nt={id:uid(),d,t,c:cat,desc:desc||cat,v,p:PAYS.find(x=>x.toLowerCase()===(p||'').toLowerCase())||'Pix',fx:/^fixo/i.test(fx||''),obs:obs||''};if(have.has(kf(nt))){dup++;continue}have.add(kf(nt));S.tx.push(nt);n++}
+  save();render();toast(`${n} lançamento(s) importado(s)`+(dup?` · ${dup} repetido(s) ignorado(s)`:'')+(bad?` · ${bad} linha(s) inválida(s)`:''))}
 
 const acts={
   clearEx:()=>ask('Apagar exemplos','Remove todos os lançamentos de exemplo (e os limites de exemplo, se você não mexeu neles). Seus lançamentos ficam.',[['Apagar exemplos',clearEx,'dan']]),
   loadEx:()=>{S.tx=S.tx.filter(t=>!t.ex);seed();save();render();toast('Exemplos carregados')},
   wipe:()=>ask('Apagar tudo','Apaga todos os lançamentos, orçamentos e recorrências. Faça um backup antes se quiser guardar.',[['Apagar tudo',()=>{const c=S.cfg.cats;S=blank();S.cfg.cats=c;S.cfg.seeded=true;save();render();toast('Tudo apagado')},'dan']]),
   csv:()=>download(`lancamentos-${today()}.csv`,'﻿'+[HEAD,...expRows()].map(r=>r.map(csvCell).join(';')).join('\r\n')),
-  xlsx:async()=>{try{const X=await loadXLSX(),ws=X.utils.aoa_to_sheet([HEAD,...expRows()]);ws['!cols']=[12,14,22,36,12,18,12,30].map(w=>({wch:w}));
-    for(let i=1;i<=expRows().length;i++){const c=ws['E'+(i+1)];if(c)c.z='"R$" #,##0.00'}const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Lançamentos');
+  xlsx:async()=>{try{const X=await loadXLSX(),rows=expRows(),ws=X.utils.aoa_to_sheet([HEAD,...rows]);ws['!cols']=[12,14,22,36,12,18,12,30].map(w=>({wch:w}));
+    for(let i=1;i<=rows.length;i++){const c=ws['E'+(i+1)];if(c)c.z='"R$" #,##0.00'}const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Lançamentos');
     download(`lancamentos-${today()}.xlsx`,new Blob([X.write(wb,{bookType:'xlsx',type:'array'})]))}catch(e){toast('Não carregou o gerador de Excel; use o CSV')}},
   backup:()=>download(`backup-financas-${today()}.json`,JSON.stringify({app:'caixa-pessoal',v:1,em:new Date().toISOString(),...S},null,1)),
 };
@@ -518,7 +519,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data
   if(b.dataset.stoprec){const r=S.cfg.recs.find(r=>r.id===b.dataset.stoprec);ask('Encerrar recorrência',`Parar de repetir "${r.tpl.desc}"? Os lançamentos a partir do mês que vem serão removidos.`,[['Encerrar',()=>{r.on=false;const nx=addM(today().slice(0,7),1);S.tx=S.tx.filter(t=>!(t.g===r.id&&t.d.slice(0,7)>=nx));save();render()},'dan']])}
 });
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeForm()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeForm();closeVoz();$('#cov').classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#cov').classList.contains('on'))return $('#cov').classList.remove('on');if($('#vov').classList.contains('on'))return closeVoz();closeForm()});
 $('#budList').addEventListener('change',e=>{const c=e.target.dataset.bud;if(!c)return;const v=r2(parseMoney(e.target.value));if(v>0)S.cfg.budgets[c]=v;else delete S.cfg.budgets[c];S.cfg.exBudgets=false;save();render()});
 $('#goalIn').addEventListener('change',e=>{const v=r2(parseMoney(e.target.value));S.cfg.goal=v>0?v:0;S.cfg.exBudgets=false;save();render()});
 $('#csvIn').addEventListener('change',async e=>{const f=e.target.files[0];if(f)importCSV(await f.text());e.target.value=''});
@@ -530,7 +531,8 @@ $('#jsonIn').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
 $('#fab').addEventListener('click',()=>openForm());
 $('#prev').addEventListener('click',()=>{cur=addM(cur,-1);if(materialize())save();render()});
 $('#next').addEventListener('click',()=>{cur=addM(cur,1);if(materialize())save();render()});
-let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+$('#mlabel').addEventListener('click',()=>{if(cur!==today().slice(0,7)){cur=today().slice(0,7);render();toast('Voltou para o mês atual')}});
+let tt;function toast(m){$('#snack')&&$('#snack').classList.remove('on');const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 function route(){const h=location.hash.slice(1);view=['painel','lancamentos','orcamento','dados'].includes(h)?h:'painel';render()}
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
