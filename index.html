@@ -592,14 +592,34 @@ function handleVoz(text){text=text.trim();if(!text)return;const r=parseVoz(text)
   else{closeVoz();openForm(null,r);if(!(r.v>0))$('#ferr').textContent='Não entendi o valor — digite e salve.'}}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
 function openVoz(){$('#vzText').textContent='';$('#vzIn').value='';$('#vov').classList.add('on');if(SR)startRec();else{$('#vzState').textContent='Seu navegador não tem reconhecimento de voz. Use o microfone do teclado no campo abaixo.';$('#vzMic').hidden=true;setTimeout(()=>$('#vzIn').focus(),50)}}
-function closeVoz(){$('#vov').classList.remove('on');if(rec&&listening)try{rec.abort()}catch(e){}}
-function startRec(){if(listening){try{rec.stop()}catch(e){}return}
-  rec=new SR();rec.lang='pt-BR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;let final='';
-  rec.onstart=()=>{listening=true;$('#vzMic').classList.add('on');$('#vzState').textContent='Ouvindo… fale o lançamento'};
-  rec.onresult=e=>{let txt='';final='';for(const res of e.results){txt+=res[0].transcript;if(res.isFinal)final+=res[0].transcript}$('#vzText').textContent=txt};
-  rec.onerror=e=>{$('#vzState').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Microfone bloqueado. Libere o microfone para este site nas configurações do navegador.':e.error==='no-speech'?'Não ouvi nada. Toque no microfone e tente de novo.':e.error==='network'?'Sem internet para reconhecer a voz. Digite abaixo.':'Não consegui ouvir ('+e.error+'). Tente de novo ou digite.'};
-  rec.onend=()=>{listening=false;$('#vzMic').classList.remove('on');const t=final||$('#vzText').textContent;if(t&&$('#vov').classList.contains('on'))handleVoz(t);else if($('#vzState').textContent.startsWith('Ouvindo'))$('#vzState').textContent='Toque no microfone e fale'};
-  try{rec.start()}catch(e){$('#vzState').textContent='Não consegui ligar o microfone. Digite abaixo.'}}
+function closeVoz(){$('#vov').classList.remove('on');if(sess&&!sess.done){sess.done=true;clearTimeout(sess.sil);clearTimeout(sess.max);try{sess.r.abort()}catch(e){}}endUI()}
+let sess=null;const ANDROID=/Android/i.test(navigator.userAgent);
+function endUI(){listening=false;$('#vzMic').classList.remove('on')}
+function startRec(){
+  if(sess&&!sess.done)return finish();
+  sess={acc:'',cur:'',live:'',done:false,t0:Date.now(),heard:false,fatal:false};
+  $('#vzText').textContent='';$('#vzState').textContent='Preparando o microfone…';$('#vzMic').classList.add('on');
+  sess.max=setTimeout(finish,30000);run(sess)}
+function run(S_){
+  const r=new SR();S_.r=r;r.lang='pt-BR';r.interimResults=true;r.continuous=!ANDROID;r.maxAlternatives=1;
+  r.onstart=()=>{if(S_!==sess||S_.done)return;listening=true;$('#vzState').textContent=S_.heard?'Ouvindo… toque no microfone quando terminar':'Pode falar agora';if(!S_.buzz){S_.buzz=1;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}};
+  r.onresult=e=>{if(S_!==sess||S_.done)return;let fin='',intr='';for(let i=0;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t+' ';else intr+=t+' '}
+    S_.cur=fin.trim();S_.live=(S_.acc+' '+fin+' '+intr).replace(/\s+/g,' ').trim();
+    if(S_.live){S_.heard=true;$('#vzText').textContent=S_.live;$('#vzState').textContent='Ouvindo… toque no microfone quando terminar'}
+    clearTimeout(S_.sil);S_.sil=setTimeout(()=>{if(S_===sess)finish()},2300)};
+  r.onerror=e=>{if(S_!==sess)return;
+    if(['not-allowed','service-not-allowed'].includes(e.error)){S_.fatal='Microfone bloqueado. Toque no cadeado ao lado do endereço, permita o microfone e tente de novo.'}
+    else if(e.error==='audio-capture'){S_.fatal='O microfone está ocupado ou não foi encontrado. Feche outros apps que usam o microfone, ou digite abaixo.'}
+    else if(e.error==='network'){S_.fatal='Sem conexão para reconhecer a voz. Use o microfone do teclado no campo abaixo.'}};
+  r.onend=()=>{if(S_!==sess||S_.done)return;S_.acc=(S_.acc+' '+S_.cur).replace(/\s+/g,' ').trim();S_.cur='';
+    if(S_.fatal){S_.done=true;clearTimeout(S_.max);clearTimeout(S_.sil);endUI();$('#vzState').textContent=S_.fatal;return}
+    const limit=S_.heard?30000:15000;
+    if(Date.now()-S_.t0<limit&&$('#vov').classList.contains('on')){setTimeout(()=>{if(S_===sess&&!S_.done)try{run(S_)}catch(e){finish()}},150);return}
+    finish()};
+  try{r.start()}catch(e){S_.done=true;endUI();$('#vzState').textContent='Não consegui ligar o microfone. Digite abaixo.'}}
+function finish(){const S_=sess;if(!S_||S_.done)return;S_.done=true;clearTimeout(S_.sil);clearTimeout(S_.max);try{S_.r.abort()}catch(e){}endUI();
+  const t=(S_.live||S_.acc||'').trim();
+  if(t&&$('#vov').classList.contains('on'))handleVoz(t);else $('#vzState').textContent='Não ouvi nada. Toque no microfone e fale perto do celular, ou digite abaixo.'}
 $('#micBtn').addEventListener('click',openVoz);
 $('#vzMic').addEventListener('click',startRec);
 $('#vzClose').addEventListener('click',closeVoz);
